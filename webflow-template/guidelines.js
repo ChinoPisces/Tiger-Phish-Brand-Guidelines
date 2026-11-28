@@ -73,7 +73,7 @@
   probeEl.style.display = 'none';
   doc.body.appendChild(probeEl);
   function rgbOf(role) {
-    probeEl.style.color = 'var(--brand-' + role + ')';
+    probeEl.style.color = 'var(--brand-' + role.replace(/^secondary-/, 'sec-') + ')';
     var m = getComputedStyle(probeEl).color.match(/[\d.]+/g) || [0, 0, 0];
     return m.slice(0, 3).map(function (n) { return Math.round(+n); });
   }

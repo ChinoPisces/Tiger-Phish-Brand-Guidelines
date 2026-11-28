@@ -123,7 +123,7 @@ def emit(items, depth=0):
 
 
 # Webflow refuses a few declarations; keep those in the hosted file.
-NATIVE_UNSAFE = re.compile(r"(@|!important|color-mix|\bcontainer|inset\s*:|var\(--arrival|env\()")
+NATIVE_UNSAFE = re.compile(r"((?:^|;)\s*--|@|!important|color-mix|\bcontainer|inset\s*:|var\(--arrival|env\()")
 
 
 def props(body):
@@ -184,7 +184,7 @@ for idx, it in enumerate(items):
             native_rules.setdefault(P + n, []).append(decl_fix(it[2]).strip().rstrip(";"))
     else:
         hosted.append(it)
-hosted_css = "".join(emit(hosted)) + ".bgl-usage-size-art figure:first-child img{width:48px!important;height:auto}.bgl-usage-size-art figure:nth-child(2) img{width:64px!important;height:auto}.bgl-voice-guidance ul{padding-left:20px;max-width:730px}.bgl-voice-guidance li{margin:10px 0}"
+hosted_css = "".join(emit(hosted)) + ".bgl-usage-size-art figure:first-child img{width:48px!important;height:auto}.bgl-usage-size-art figure:nth-child(2) img{width:64px!important;height:auto}.bgl-voice-guidance ul{padding-left:20px;max-width:730px}.bgl-voice-guidance li{margin:10px 0}" + ".w-richtext:before,.w-richtext:after{content:none}.w-richtext ul,.w-richtext ol{overflow:visible}" + "main ul{list-style-type:disc!important;list-style-position:outside!important;padding-inline-start:20px!important}main ul>li{text-align:start!important}"
 
 # ---------------------------------------------------------------- HTML transforms
 TOKENS = [
@@ -376,7 +376,14 @@ for el in body.find_all(True):
     if el.get("class"):
         el["class"] = [P + c for c in el["class"]]
 
-hosted_css = (":where([data-btn]){text-decoration:none;color:inherit;cursor:pointer;display:inline-block;text-align:center}" + ":root{--brand-ink-muted:color-mix(in srgb,var(--brand-ink) 72%,#fff);--brand-ink-raised:color-mix(in srgb,var(--brand-ink) 89%,#fff)}" + "".join(inline_css) + hosted_css)
+# Webflow strips classes from <br>: target each classed <br> through its parent's class instead.
+_br_fix = ""
+for _m in re.finditer(r'<(\w+) class="([^"]+)"[^>]*>(?:(?!</\1>).)*?<br class="([^"]+)"', src, re.S):
+    _parent = "bgl-" + _m.group(2).split()[0]; _br = "bgl-" + _m.group(3).split()[0]
+    hosted_css = re.sub(r"\." + re.escape(_br) + r"(?![\w-])", "." + _parent + ">br", hosted_css)
+    for _rule in re.findall(r"(?:^|\})[ \t]*\." + re.escape(_m.group(3).split()[0]) + r"\s*\{([^}]*)\}", src, re.M):
+        _br_fix += "." + _parent + ">br{" + _rule + "}"
+hosted_css = ("html,body,p,h1,h2,h3,h4,h5,h6,a,ul,ol,li,blockquote,figure,figcaption,label,img,strong,b,em,small,hr,dl,dt,dd{all:revert;box-sizing:border-box}" + _br_fix + "a:where([data-btn]){text-decoration:none;color:inherit;cursor:pointer;display:inline-block;text-align:center}" + ":root{--brand-ink-muted:color-mix(in srgb,var(--brand-ink) 72%,#fff);--brand-ink-raised:color-mix(in srgb,var(--brand-ink) 89%,#fff)}" + "".join(inline_css) + hosted_css)
 # every class needs a native rule or Webflow drops it from Links/Images
 NOOP = "outline-offset:0px"
 for c in classes:
