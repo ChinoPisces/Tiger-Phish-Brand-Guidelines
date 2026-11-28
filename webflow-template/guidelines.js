@@ -1,6 +1,17 @@
 /* Brand guidelines template: fills brand values from the CMS-bound data block, then runs the page behaviour. */
 (function () {
   var doc = document, root = doc.documentElement;
+  // Images can't carry custom attributes in Webflow, so their markers live on fixed order / wrappers.
+  var VARIANTS = ['side-light', 'side-original', 'side-outlined', 'vertical-light', 'vertical-original', 'vertical-outlined',
+    'wide-light', 'wide-original', 'wide-outlined', 'monogram-full-color', 'monogram-two-color', 'monogram-one-color', 'monogram-black-white'];
+  var bd = doc.querySelector('.bgl-brand-data');
+  if (bd) bd.querySelectorAll('img').forEach(function (im, i) { if (VARIANTS[i]) im.setAttribute('data-variant', VARIANTS[i]); });
+  doc.querySelectorAll('[data-img-lockup]').forEach(function (st) {
+    var im = st.querySelector('img'); if (im) im.setAttribute('data-lockup', st.getAttribute('data-img-lockup'));
+  });
+  doc.querySelectorAll('[data-img]').forEach(function (w) {
+    var im = w.querySelector('img'); if (im) im.setAttribute('data-bind-image', w.getAttribute('data-img'));
+  });
   var data = {};
   doc.querySelectorAll('[data-brand-source]').forEach(function (el) {
     data[el.getAttribute('data-brand-source')] = (el.textContent || '').trim();

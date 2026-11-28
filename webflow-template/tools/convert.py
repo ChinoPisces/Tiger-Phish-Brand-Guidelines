@@ -184,7 +184,7 @@ for idx, it in enumerate(items):
             native_rules.setdefault(P + n, []).append(decl_fix(it[2]).strip().rstrip(";"))
     else:
         hosted.append(it)
-hosted_css = "".join(emit(hosted)) + ".bgl-voice-guidance ul{padding-left:20px;max-width:730px}.bgl-voice-guidance li{margin:10px 0}"
+hosted_css = "".join(emit(hosted)) + ".bgl-usage-size-art figure:first-child img{width:48px!important;height:auto}.bgl-usage-size-art figure:nth-child(2) img{width:64px!important;height:auto}.bgl-voice-guidance ul{padding-left:20px;max-width:730px}.bgl-voice-guidance li{margin:10px 0}"
 
 # ---------------------------------------------------------------- HTML transforms
 TOKENS = [
