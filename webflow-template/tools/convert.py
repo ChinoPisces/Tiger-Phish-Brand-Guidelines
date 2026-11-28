@@ -383,6 +383,9 @@ for _m in re.finditer(r'<(\w+) class="([^"]+)"[^>]*>(?:(?!</\1>).)*?<br class="(
     hosted_css = re.sub(r"\." + re.escape(_br) + r"(?![\w-])", "." + _parent + ">br", hosted_css)
     for _rule in re.findall(r"(?:^|\})[ \t]*\." + re.escape(_m.group(3).split()[0]) + r"\s*\{([^}]*)\}", src, re.M):
         _br_fix += "." + _parent + ">br{" + _rule + "}"
+    # Webflow drops whitespace-only text after the <br>; restore it before the next element.
+    if re.search(r'<br class="' + re.escape(_m.group(3)) + r'"\s*/?>\s+<', src):
+        _br_fix += "." + _parent + ">br+*::before{content:' '}"
 hosted_css = ("html,body,p,h1,h2,h3,h4,h5,h6,a,ul,ol,li,blockquote,figure,figcaption,label,img,strong,b,em,small,hr,dl,dt,dd{all:revert;box-sizing:border-box}" + _br_fix + "a:where([data-btn]){text-decoration:none;color:inherit;cursor:pointer;display:inline-block;text-align:center}" + ":root{--brand-ink-muted:color-mix(in srgb,var(--brand-ink) 72%,#fff);--brand-ink-raised:color-mix(in srgb,var(--brand-ink) 89%,#fff)}" + "".join(inline_css) + hosted_css)
 # every class needs a native rule or Webflow drops it from Links/Images
 NOOP = "outline-offset:0px"
