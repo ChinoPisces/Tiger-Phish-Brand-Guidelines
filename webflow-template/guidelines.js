@@ -158,3 +158,7 @@ function formInterface(){
  frame=requestAnimationFrame(paint);setTimeout(finish,2000);
 }
 formInterface();
+
+// Reveal the quote only after both layout panels have emerged (their slide takes 300ms).
+function updateQuoteReveal(){const quote=document.querySelector('.bgl-layout-guidance-right .bgl-quote-rotation');if(!quote)return;const now=performance.now(),headerBottom=stickyHeader.getBoundingClientRect().bottom;let ready=true,wait=0;document.querySelectorAll('.bgl-layout-guidance .bgl-secondary-blob-window,.bgl-layout-guidance .bgl-motion-note-window').forEach(panel=>{if(panel.classList.contains('is-emerged')){if(!panel.emergedAt)panel.emergedAt=now;wait=Math.max(wait,300-(now-panel.emergedAt));}else{panel.emergedAt=0;if(panel.getBoundingClientRect().bottom>headerBottom+32)ready=false;}});const r=quote.getBoundingClientRect();const show=ready&&r.top<innerHeight-24&&r.bottom>headerBottom+32;if(show&&quote.classList.contains('is-waiting'))quote.style.transitionDelay=Math.max(0,Math.round(wait))+'ms';else if(!show)quote.style.transitionDelay='0ms';quote.classList.toggle('is-waiting',!show);}
+updateChapterStripes=(update=>function(){update();updateQuoteReveal();})(updateChapterStripes);updateQuoteReveal();
