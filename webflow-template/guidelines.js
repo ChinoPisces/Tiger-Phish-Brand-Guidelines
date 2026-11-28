@@ -88,6 +88,12 @@
     var b = e.target.closest && e.target.closest('[data-btn]');
     if (b) e.preventDefault();
   }, true);
+  // In-page links: let the browser scroll (CSS smooth scroll + scroll-margin-top), as on the
+  // original page. webflow.js otherwise intercepts them from the document and offsets the
+  // scroll by the full height of the fixed <header>, stopping ~380px short.
+  doc.querySelectorAll('a[href^="#"]:not([href="#"])').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.stopPropagation(); });
+  });
   doc.addEventListener('keydown', function (e) {
     if (e.key !== ' ') return;
     var b = e.target.closest && e.target.closest('[data-btn]');
