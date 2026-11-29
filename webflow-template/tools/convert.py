@@ -410,7 +410,7 @@ BRAND_TEXT = {"name": "name", "tagline": "tagline", "edition": "edition", "audie
               "secondary-3-name": "secondary-3-name", "heading-font": "heading-font", "body-font": "body-font",
               "hero-crops": "hero-crops", "ink-color": "ink-color-2", "accent-color": "accent-color-2",
               "secondary-1-color": "secondary-1-color-2", "secondary-2-color": "secondary-2-color-2",
-              "secondary-3-color": "secondary-3-color-2", "mist-color": "mist-color-2"}
+              "secondary-3-color": "secondary-3-color-2", "mist-color": "mist-color-2", "template-copy": "template-copy"}
 for f, slug in BRAND_TEXT.items():
     d = soup.new_tag("p"); d["data-brand-source"] = f; d["data-bind-text"] = slug; d.string = f
     data.append(d)

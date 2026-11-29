@@ -20,8 +20,14 @@ DATA = {"name": "Tiger Phish", "ink-name": "Navy", "accent-name": "Yellow", "sec
         "secondary-2-name": "Coral", "secondary-3-name": "Current blue", "heading-font": "Bricolage Grotesque",
         "body-font": "Manrope",
         "tagline":"Instinct with evidence.","edition":"Working edition · November 24, 2026","audience":"Founders and marketing leads.","creative-direction":"Instinct with evidence.","ink-color":"#001D41","accent-color":"#FFB600","secondary-1-color":"#91D8CC","secondary-2-color":"#F46B45","secondary-3-color":"#5B82C4","mist-color":"#EDF2F7","hero-crops": "monogram=vertical-original:0 0 831 1043; tiger=wide-original:171 140 1282 473; phish=wide-original:2066 140 1356 473; chinese=wide-original:0 146 151 462"}
+import os
+DATA["template-copy"] = open(os.environ["TCOPY"]).read() if os.environ.get("TCOPY") else ""
 for el in body.select("[data-brand-source]"):
-    el.string = DATA[el["data-brand-source"]]
+    v = DATA[el["data-brand-source"]]
+    el.clear()
+    for i, part in enumerate(v.split("\n")):
+        if i: el.append(body.new_tag("br"))
+        el.append(part)
 html = str(body)
 vars_ = (":root{--brand-ink:#001D41;--brand-accent:#FFB600;--brand-sec-1:#91D8CC;--brand-sec-2:#F46B45;"
          "--brand-sec-3:#5B82C4;--brand-mist:#EDF2F7}")

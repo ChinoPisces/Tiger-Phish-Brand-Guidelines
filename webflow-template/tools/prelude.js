@@ -13,16 +13,33 @@
     var im = w.querySelector('img'); if (im) im.setAttribute('data-bind-image', w.getAttribute('data-img'));
   });
   var data = {};
+  var scratch = doc.createElement('div');
   doc.querySelectorAll('[data-brand-source]').forEach(function (el) {
-    data[el.getAttribute('data-brand-source')] = (el.textContent || '').trim();
+    // Keep line breaks (multi-line plain-text fields render as <br> or raw newlines).
+    scratch.innerHTML = el.innerHTML.replace(/<br\s*\/?>/gi, '\n');
+    data[el.getAttribute('data-brand-source')] = (scratch.textContent || '').trim();
   });
+  // "Template copy" field: one "key: text" per line; "quote: text | author | url" lines feed the quote rotation.
+  var quotes = [];
+  (data['template-copy'] || '').split(/\n+/).forEach(function (line) {
+    var m = line.match(/^\s*([\w-]+)\s*:\s*(.+?)\s*$/);
+    if (!m) return;
+    if (m[1] === 'quote') {
+      var q = m[2].split('|').map(function (x) { return x.trim(); });
+      if (q[0] && q[1]) quotes.push([q[0], q[1], q[2] || '']);
+    } else if (!data[m[1]]) {
+      data[m[1]] = m[2];
+    }
+  });
+  window.bglQuotes = quotes;
   window.bglBrand = data;
 
   // Inline brand words (name, color names, font names) written into static template copy.
   doc.querySelectorAll('[data-brand]').forEach(function (el) {
     var v = data[el.getAttribute('data-brand')];
     if (!v) return;
-    el.textContent = el.getAttribute('data-case') === 'lower' ? v.toLowerCase() : v;
+    if (el.getAttribute('data-case') === 'lower') v = v.toLowerCase();
+    el.textContent = el.getAttribute('data-pad') === 'left' ? ' ' + v : v;
   });
   var lockupLabel = doc.querySelector('.bgl-hero-lockup');
   if (lockupLabel && data.name) lockupLabel.setAttribute('aria-label', data.name + ' vertical lockup');
