@@ -459,9 +459,13 @@ lits = re.compile(r"""(['"`])((?:\\.|(?!\1).)*)\1""")
 
 def fix_lit(m):
     q, s = m.group(1), m.group(2)
+    # HTML built in script strings: rename known classes inside class="..."
+    if 'class="' in s:
+        s = re.sub(r'class="([^"]*)"', lambda mm: 'class="' + " ".join(P + c if c in CLS else c for c in mm.group(1).split()) + '"', s)
+        m = type("M", (), {"group": lambda self, i, _q=q, _s=s: _q if i == 1 else _s})()
     looks_selector = re.search(r"(^|[\s,>(])\.[a-z]", s) or re.search(r"(^|[\s,>])button(\[|$|[\s,])", s)
     if not looks_selector:
-        return m.group(0)
+        return q + s + q
     s2 = cls_re.sub(lambda mm: "." + P + mm.group(1), s)
     s2 = re.sub(r"(^|[\s,>])button(?![\w-])", r"\1[data-btn]", s2)
     return q + s2 + q

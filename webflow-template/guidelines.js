@@ -133,14 +133,14 @@ function attachRailLiquid(panel,host,left,tab=false){
  document.addEventListener('arrival-finished',()=>{sync();cancelAnimationFrame(frame);frame=0;last=0;amount=target;paint();});if(host===stickyHeader)document.addEventListener('arrival-left-progress',paint);document.addEventListener('arrival-right-ready',sync);document.addEventListener('arrival-upper-ready',paint);document.addEventListener('arrival-blobs-ready',sync);new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:['class']});new ResizeObserver(paint).observe(panel);railMotionReduced.addEventListener('change',sync);sync();
 }
 for(const panel of document.querySelectorAll('.bgl-chapter-stripe-window .bgl-section-tab'))attachRailLiquid(panel,panel.closest('.bgl-chapter-stripe-window'),true);
-for(const [panelSelector,hostSelector,left]of [['.bgl-secondary-blob','.bgl-secondary-blob-window',true],['.bgl-motion-note','.bgl-motion-note-window',false],['.bgl-preview-bulge','.bgl-preview-stripe-track',false],['.bgl-font-background-blob','.bgl-font-background-window',false],['.bgl-symbol-background-blob','.bgl-symbol-background-window',false]])for(const panel of document.querySelectorAll(panelSelector))attachRailLiquid(panel,panel.closest(hostSelector),left);
+for(const [panelSelector,hostSelector,left]of [['.bgl-secondary-blob','.bgl-secondary-blob-window',true],['.bgl-motion-note','.bgl-motion-note-window',false],['.bgl-preview-bulge','.bgl-preview-stripe-track',false],['.bgl-font-background-blob','.bgl-font-background-window',false],['.bgl-symbol-background-blob','.bgl-symbol-background-window',false],['.bgl-data-color-blob','.bgl-data-color-window',false]])for(const panel of document.querySelectorAll(panelSelector))attachRailLiquid(panel,panel.closest(hostSelector),left);
 attachRailLiquid(stickyHeader,stickyHeader,true);
 const motionTab=document.querySelector('.bgl-motion-note-tab');attachRailLiquid(motionTab,motionTab.closest('.bgl-motion-note-window'),false,true);
 
-const yellowWarningWindow=document.createElement('div');yellowWarningWindow.className='yellow-warning-window';yellowWarningWindow.innerHTML='<div class="yellow-warning-blob" role="status" aria-live="polite" aria-atomic="true"><div class="eyebrow">Warning</div><h3>Use yellow sparingly.</h3><p>Large areas of yellow can overwhelm the eye. Used sparingly, it draws attention exactly where you need it, making it a powerful choice for calls to action.</p></div>';document.body.append(yellowWarningWindow);
+const yellowWarningWindow=document.createElement('div');yellowWarningWindow.className='yellow-warning-window';yellowWarningWindow.innerHTML='<div class="yellow-warning-blob" role="status" aria-live="polite" aria-atomic="true"><div class="bgl-eyebrow">Warning</div><h3>Use yellow sparingly.</h3><p>Large areas of yellow can overwhelm the eye. Used sparingly, it draws attention exactly where you need it, making it a powerful choice for calls to action.</p></div>';document.body.append(yellowWarningWindow);
 const yellowWarning=yellowWarningWindow.firstElementChild;attachRailLiquid(yellowWarning,yellowWarningWindow,false);let yellowWarningOwner=null;
 function syncYellowWarning(){const rect=yellowWarningOwner?.getBoundingClientRect(),headerBottom=stickyHeader.getBoundingClientRect().bottom;const visible=!!rect&&rect.top<innerHeight-48&&rect.bottom>headerBottom+80;yellowWarningWindow.classList.toggle('is-emerged',visible);yellowWarning.setAttribute('aria-hidden',String(!visible));}
-document.querySelectorAll('[data-font-background],[data-symbol-background]').forEach(button=>button.addEventListener('click',()=>{const isYellow=(button.dataset.fontBackground||button.dataset.symbolBackground)==='yellow';yellowWarningOwner=isYellow?button.closest('.bgl-font-specimen-library,.bgl-symbol-preview-library'):null;syncYellowWarning();}));
+document.querySelectorAll('[data-font-background],[data-symbol-background],[data-graph-background]').forEach(button=>button.addEventListener('click',()=>{const isYellow=(button.dataset.fontBackground||button.dataset.symbolBackground||button.dataset.graphBackground)==='yellow';yellowWarningOwner=isYellow?button.closest('.bgl-font-specimen-library,.bgl-symbol-preview-library,#data-display'):null;syncYellowWarning();}));
 let yellowWarningFrame=false;window.addEventListener('scroll',()=>{if(!yellowWarningFrame){yellowWarningFrame=true;requestAnimationFrame(()=>{syncYellowWarning();yellowWarningFrame=false;});}},{passive:true});window.addEventListener('resize',syncYellowWarning);syncYellowWarning();
 
 
@@ -162,3 +162,88 @@ formInterface();
 // Reveal the quote only after both layout panels have emerged (their slide takes 300ms).
 function updateQuoteReveal(){const quote=document.querySelector('.bgl-layout-guidance-right .bgl-quote-rotation');if(!quote)return;const now=performance.now(),headerBottom=stickyHeader.getBoundingClientRect().bottom;let ready=true,wait=0;document.querySelectorAll('.bgl-layout-guidance .bgl-secondary-blob-window,.bgl-layout-guidance .bgl-motion-note-window').forEach(panel=>{if(panel.classList.contains('is-emerged')){if(!panel.emergedAt)panel.emergedAt=now;wait=Math.max(wait,300-(now-panel.emergedAt));}else{panel.emergedAt=0;if(panel.getBoundingClientRect().bottom>headerBottom+32)ready=false;}});const r=quote.getBoundingClientRect();const show=ready&&r.top<innerHeight-24&&r.bottom>headerBottom+32;if(show&&quote.classList.contains('is-waiting'))quote.style.transitionDelay=Math.max(0,Math.round(wait))+'ms';else if(!show)quote.style.transitionDelay='0ms';quote.classList.toggle('is-waiting',!show);}
 updateChapterStripes=(update=>function(){update();updateQuoteReveal();})(updateChapterStripes);updateQuoteReveal();
+
+(() => {
+  const root = document.getElementById('data-display');
+  if (!root) return;
+  const navy = 'var(--graph-primary)', sea = 'var(--graph-secondary)';
+  const text = (x,y,s,anchor='start') => `<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
+  const line = (x1,y1,x2,y2) => `<line class="data-axis" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  const rect = (x,y,w,h,fill=navy) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const dot = (x,y,r=6,fill=navy) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  const path = (d,fill='none',stroke=navy,width=4) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const axes = (xTitle,yTitle,max=100) => line(65,35,65,220)+line(65,220,445,220)+text(65,249,'0','middle')+text(445,249,String(max),'middle')+text(255,277,xTitle,'middle')+text(65,23,yTitle);
+  const samples = [
+    {id:'bar',name:'Bar chart',group:'compare',purpose:'Compare the size of values across categories.',rule:'Start the value axis at zero. Sort categories when the order carries no meaning.',headers:['Programme','Households'],rows:[['A',80],['B',60],['C',35]],description:'Programme A reaches 80 households, B reaches 60, and C reaches 35.',draw:()=> axes('Households','Programme')+['A','B','C'].map((s,i)=>text(38,73+i*58,s)+rect(65,52+i*58,[304,228,133][i],28)+text([380,304,209][i],74+i*58,[80,60,35][i])).join('')},
+    {id:'line',name:'Line chart',group:'change',purpose:'Show a trend across ordered points in time.',rule:'Keep time spacing proportional and leave gaps where observations are missing.',headers:['Year','Access (%)'],rows:[[2021,40],[2022,55],[2023,50],[2024,75]],description:'Illustrative access rises overall from 40% to 75%, with a dip in 2023.',draw:()=>line(65,40,65,220)+line(65,220,445,220)+text(58,47,'100','end')+text(58,224,'0','end')+text(65,23,'Access (%)')+path('M65 148 L190 121 L315 130 L440 85')+[65,190,315,440].map((x,i)=>dot(x,[148,121,130,85][i])+text(x,251,['2021','2022','2023','2024'][i],'middle')).join('')},
+    {id:'area',name:'Area chart',group:'change',purpose:'Emphasize how a total changes over time.',rule:'Use a zero baseline. Avoid overlapping opaque areas that hide one another.',headers:['Year','Sites served'],rows:[[2021,20],[2022,35],[2023,55],[2024,70]],description:'The number of sites served increases from 20 to 70.',draw:()=>line(65,40,65,220)+line(65,220,445,220)+text(58,47,'100','end')+text(58,224,'0','end')+text(65,23,'Sites served')+path('M65 184 L190 157 L315 121 L440 94 L440 220 L65 220 Z',sea,'none',0)+path('M65 184 L190 157 L315 121 L440 94')+[65,190,315,440].map((x,i)=>text(x,251,['2021','2022','2023','2024'][i],'middle')).join('')},
+    {id:'dot',name:'Dot plot',group:'compare',purpose:'Compare estimates without the visual weight of bars.',rule:'Label the scale clearly. Add uncertainty ranges only when the data supports them.',headers:['District','Coverage (%)'],rows:[['A',45],['B',65],['C',85]],description:'Coverage estimates are 45%, 65%, and 85% for districts A, B, and C.',draw:()=>axes('Coverage (%)','District')+['A','B','C'].map((s,i)=>text(38,76+i*60,s)+dot(65+[45,65,85][i]*3.8,70+i*60,8)+text(82+[45,65,85][i]*3.8,77+i*60,[45,65,85][i])).join('')},
+    {id:'slope',name:'Slope chart',group:'change',purpose:'Compare the change between two moments.',rule:'Keep both sides on the same scale and directly label the endpoints.',headers:['Group','2020 (%)','2024 (%)'],rows:[['A',40,70],['B',60,80]],description:'Group A rises from 40% to 70%, while group B rises from 60% to 80%.',draw:()=>text(100,249,'2020','middle')+text(380,249,'2024','middle')+text(65,23,'Coverage (%)')+line(100,40,100,220)+line(380,40,380,220)+path('M100 148 L380 94')+path('M100 112 L380 76','none',navy,2)+text(86,154,'A 40','end')+text(392,102,'70')+text(86,113,'B 60','end')+text(392,74,'80')},
+    {id:'scatter',name:'Scatter plot',group:'relationships',purpose:'Explore the relationship between two numeric measures.',rule:'Association does not establish cause. Use transparency or aggregation for dense data.',headers:['Site','Travel time (min)','Coverage (%)'],rows:[['A',10,85],['B',20,70],['C',30,75],['D',40,45],['E',50,40],['F',60,25]],description:'Six fictional sites show lower coverage generally associated with longer travel time; this is not causal evidence.',draw:()=>axes('Travel time (min)','Coverage (%)',60)+text(56,48,'100','end')+[[10,85],[20,70],[30,75],[40,45],[50,40],[60,25]].map(([x,y])=>dot(65+x/60*380,220-y*1.8,7)).join('')},
+    {id:'histogram',name:'Histogram',group:'distribution',purpose:'Reveal how observations are distributed across numeric ranges.',rule:'Use consistent bin widths and show the full range, including empty bins.',headers:['Travel time (min)','Households'],rows:[['0–10',10],['10–20',25],['20–30',40],['30–40',30],['40–50',15]],description:'Travel times peak in the 20–30 minute range, with 40 households.',draw:()=>line(65,40,65,220)+line(65,220,445,220)+text(65,23,'Households')+text(56,48,'40','end')+text(56,225,'0','end')+[10,25,40,30,15].map((n,i)=>rect(65+i*76,220-n*4.3,74,n*4.3)).join('')+[0,10,20,30,40,50].map((n,i)=>text(65+i*76,249,n,'middle')).join('')+text(255,277,'Travel time (min)','middle')},
+    {id:'box',name:'Box plot',group:'distribution',purpose:'Compare the spread and middle of multiple distributions.',rule:'Explain the median, quartiles, and whisker convention. Do not hide sample sizes.',headers:['District (n=20)','Min','Q1','Median','Q3','Max'],rows:[['A',10,20,30,40,60],['B',20,30,45,60,80]],description:'Travel time in district A has median 30 minutes and range 10–60; district B has median 45 and range 20–80. Whiskers show minimum and maximum.',draw:()=>axes('Travel time (min)','District')+[[10,20,30,40,60],[20,30,45,60,80]].map((v,i)=>{const y=88+i*85,x=n=>65+n*3.8;return text(30,y+7,['A','B'][i])+path(`M${x(v[0])} ${y} H${x(v[4])}`,'none',navy,2)+path(`M${x(v[0])} ${y-10} V${y+10} M${x(v[4])} ${y-10} V${y+10}`,'none',navy,2)+rect(x(v[1]),y-20,x(v[3])-x(v[1]),40,sea)+path(`M${x(v[2])} ${y-20} V${y+20}`);}).join('')},
+    {id:'heatmap',name:'Heatmap',group:'relationships',purpose:'Find patterns across two categorical dimensions.',rule:'Use a sequential scale for magnitude and label missing data separately from zero.',headers:['District','Jan','Feb','Mar','Apr'],rows:[['A',20,40,80,60],['B',60,80,40,20],['C',40,60,20,80]],description:'Monthly demand ranges from 20 to 80 units across districts A, B, and C. Each cell displays its value.',draw:()=>text(65,23,'Demand (units)')+['Jan','Feb','Mar','Apr'].map((m,i)=>text(135+i*88,54,m,'middle')).join('')+[[20,40,80,60],[60,80,40,20],[40,60,20,80]].map((row,i)=>text(51,99+i*55,['A','B','C'][i])+row.map((v,j)=>`<rect x="${96+j*88}" y="${68+i*55}" width="80" height="47" fill="${navy}" opacity="${v/100}"/><text x="${136+j*88}" y="${99+i*55}" text-anchor="middle" style="fill:${v>=60?'var(--graph-on-primary)':'var(--graph-ink,#001D41)'}">${v}</text>`).join('')).join('')},
+    {id:'stacked',name:'Stacked bar',group:'composition',purpose:'Compare totals and the components that make them.',rule:'Stack only mutually exclusive, additive values with the same unit.',headers:['Programme','Connected','Planned'],rows:[['A',60,40],['B',40,30]],description:'Programme A has 60 connected sites and 40 planned; B has 40 connected and 30 planned. Totals are 100 and 70.',draw:()=>line(65,90,65,220)+line(65,220,445,220)+text(65,249,'0','middle')+text(445,249,'100','middle')+text(255,277,'Sites','middle')+text(65,68,'Programme')+text(38,116,'A')+text(38,166,'B')+rect(65,90,228,38)+rect(293,90,152,38,sea)+rect(65,140,152,38)+rect(217,140,114,38,sea)+text(179,118,'60','middle').replace('<text ','<text style="fill:var(--graph-on-primary)" ')+text(369,118,'40','middle').replace('<text ','<text style="fill:var(--graph-on-secondary)" ')+text(141,168,'40','middle').replace('<text ','<text style="fill:var(--graph-on-primary)" ')+text(274,168,'30','middle').replace('<text ','<text style="fill:var(--graph-on-secondary)" ')+rect(88,13,18,18)+text(116,30,'Connected')+rect(295,13,18,18,sea)+text(323,30,'Planned')},
+    {id:'pie',name:'Pie chart',group:'composition',purpose:'Show how a few categories make up one whole.',rule:'Use mutually exclusive categories that total 100%. Label each share and avoid 3D effects.',headers:['Use','Share (%)'],rows:[['Supply',50],['Treatment',30],['Monitoring',20]],description:'An illustrative budget allocates 50% to supply, 30% to treatment, and 20% to monitoring. The three slices total 100%.',draw:()=>path('M145 145 L145 45 A100 100 0 0 1 145 245 Z',navy,'none',0)+path('M145 145 L145 245 A100 100 0 0 1 49.894 114.098 Z',sea,'none',0)+path('M145 145 L49.894 114.098 A100 100 0 0 1 145 45 Z','var(--graph-tertiary)','none',0)+dot(278,76,8,navy)+text(298,83,'Supply 50%')+dot(278,142,8,sea)+text(298,149,'Treatment 30%')+dot(278,208,8,'var(--graph-tertiary)')+text(298,215,'Monitoring 20%')},
+    {id:'table',name:'Table with in-cell bars',group:'compare',purpose:'Combine exact values with a quick visual comparison.',rule:'Keep units visible, align numbers, and let users access the values as text.',headers:['District','Coverage (%)'],rows:[['North',80],['Central',60],['South',40]],description:'North has 80% coverage, Central 60%, and South 40%. In-cell bars share a zero baseline.',draw:()=>text(25,45,'District')+text(455,45,'Coverage (%)','end')+['North','Central','South'].map((s,i)=>text(25,104+i*60,s)+rect(190,83+i*60,[184,138,92][i],26)+text(455,105+i*60,[80,60,40][i]+'%','end')+line(25,124+i*60,455,124+i*60)).join('')}
+  ];
+  const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const gallery = root.querySelector('.bgl-data-gallery');
+  gallery.innerHTML = samples.map(s=>`<article class="data-example" data-family="${s.group}"><h3>${s.name}</h3><p class="data-purpose">${s.purpose}</p><figure class="data-art"><svg role="img" aria-labelledby="data-${s.id}-title data-${s.id}-desc" viewBox="0 0 480 290"><title id="data-${s.id}-title">${s.name} — illustrative data</title><desc id="data-${s.id}-desc">${s.description}</desc>${s.draw()}</svg></figure><p class="data-rule">${s.rule}</p><details><summary>View example values${s.id==='box'?' and conventions':''}</summary>${s.id==='box'?'<p>20 observations per district; whiskers show minimum and maximum. Summary values are illustrative.</p>':''}<table><caption>Illustrative data · ${s.name}</caption><thead><tr>${s.headers.map(h=>`<th scope="col">${escape(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(row=>`<tr>${row.map((v,i)=>i===0?`<th scope="row">${escape(v)}</th>`:`<td>${escape(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></details></article>`).join('');
+
+  const colorWindow = root.querySelector('.bgl-data-color-window');
+  const palettes = {
+    navy: ['var(--brand-ink)','var(--brand-sec-1)','var(--brand-sec-3)','#FFFFFF','var(--brand-ink)'],
+    blue: ['var(--brand-sec-3)','var(--brand-sec-1)','var(--brand-ink)','#000000','var(--brand-ink)'],
+    coral: ['var(--brand-sec-2)','var(--brand-sec-1)','var(--brand-ink)','var(--brand-ink)','var(--brand-ink)'],
+    sea: ['var(--brand-sec-1)','var(--brand-sec-3)','var(--brand-ink)','var(--brand-ink)','#000000'],
+    yellow: ['var(--brand-accent)','var(--brand-sec-1)','var(--brand-ink)','var(--brand-ink)','var(--brand-ink)']
+  };
+  const backgrounds={white:'#FFFFFF',mist:'var(--brand-mist)',navy:'var(--brand-ink)',yellow:'var(--brand-accent)'};
+  let paletteKey='navy',backgroundKey='mist';
+  function applyGraphColors(){
+    const dark=backgroundKey==='navy',palette=[...palettes[paletteKey]];
+    if(dark){
+      if(palette[0]==='var(--brand-ink)'){palette[0]='#FFFFFF';palette[3]='var(--brand-ink)';}
+      if(palette[2]==='var(--brand-ink)')palette[2]='#FFFFFF';
+    }
+    ['--graph-primary','--graph-secondary','--graph-tertiary','--graph-on-primary','--graph-on-secondary'].forEach((key,i)=>root.style.setProperty(key,palette[i]));
+    root.style.setProperty('--graph-bg',backgrounds[backgroundKey]);
+    root.style.setProperty('--graph-ink',dark?'#FFFFFF':'var(--brand-ink)');
+    root.style.setProperty('--graph-grid',dark?'#ffffff66':'color-mix(in srgb,var(--brand-ink) 20%,transparent)');
+  }
+  root.querySelectorAll('[data-graph-palette]').forEach(button=>button.addEventListener('click',()=>{
+    paletteKey=button.dataset.graphPalette;applyGraphColors();
+    root.querySelectorAll('[data-graph-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  }));
+  root.querySelectorAll('[data-graph-background]').forEach(button=>button.addEventListener('click',()=>{
+    backgroundKey=button.dataset.graphBackground;applyGraphColors();
+    root.querySelectorAll('[data-graph-background]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  }));
+  applyGraphColors();
+  function positionColorBlob(){
+    const rect=root.getBoundingClientRect(),heading=root.querySelector('.bgl-chapter-stripe-window').getBoundingClientRect();
+    const height=colorWindow.offsetHeight,top=Math.max(104,document.getElementById('overview').getBoundingClientRect().bottom+16);
+    root.style.setProperty('--data-controls-space',(height+24)+'px');
+    const start=(innerWidth<=1100?heading.bottom+12:heading.top)-rect.top-32;
+    const end=gallery.offsetTop+gallery.offsetHeight-height;
+    colorWindow.style.setProperty('--data-color-offset',Math.max(start,Math.min(end,top-rect.top))+'px');
+    colorWindow.classList.toggle('is-emerged',rect.top+start<innerHeight-24&&rect.top+end>top-height);
+  }
+  let followFrame=0;
+  window.addEventListener('scroll',()=>{if(!followFrame)followFrame=requestAnimationFrame(()=>{followFrame=0;positionColorBlob();});},{passive:true});
+  window.addEventListener('resize',positionColorBlob);
+  window.addEventListener('load',positionColorBlob);
+  document.fonts.ready.then(positionColorBlob);
+  new ResizeObserver(positionColorBlob).observe(root);
+  positionColorBlob();
+  const buttons = [...root.querySelectorAll('[data-data-filter]')];
+  buttons.forEach(button=>button.addEventListener('click',()=>{
+    const family = button.dataset.dataFilter;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    let visible = 0;
+    gallery.querySelectorAll('.data-example').forEach(card=>{card.hidden=family!=='all'&&card.dataset.family!==family;if(!card.hidden)visible++;});
+    root.querySelector('.bgl-data-count').textContent=`${visible} ${visible===1?'example':'examples'} · Illustrative data, not measured outcomes`;
+  }));
+})();
+
