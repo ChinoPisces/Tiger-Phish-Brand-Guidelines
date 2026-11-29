@@ -247,3 +247,8 @@ updateChapterStripes=(update=>function(){update();updateQuoteReveal();})(updateC
   }));
 })();
 
+
+// Sidebar location marker: follows the section currently under the reading line.
+(()=>{const nav=document.querySelector('aside nav');if(!nav)return;const links=[...nav.querySelectorAll('a[href^="#"]')];const targets=links.map(a=>document.getElementById(a.getAttribute('href').slice(1)));const marker=document.createElement('span');marker.className='nav-marker';marker.setAttribute('aria-hidden','true');nav.prepend(marker);let current=null,frame=0;
+function update(){frame=0;const headerBottom=stickyHeader.getBoundingClientRect().bottom,line=headerBottom+(innerHeight-headerBottom)*.35;let index=0;targets.forEach((target,i)=>{if(i&&target&&target.getBoundingClientRect().top<=line)index=i;});if(scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-2)index=targets.length-1;const link=links[index];if(link!==current){if(current){current.classList.remove('is-current');current.removeAttribute('aria-current');}current=link;current.classList.add('is-current');current.setAttribute('aria-current','location');}marker.style.setProperty('--marker-y',(current.offsetTop+current.offsetHeight/2-6)+'px');}
+const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);addEventListener('load',queue);document.fonts.ready.then(queue);update();requestAnimationFrame(()=>requestAnimationFrame(()=>marker.classList.add('is-ready')));})();
