@@ -83,7 +83,9 @@ def parse(css):
         if j < 0:
             break
         sel = css[pos:j].strip()
-        if sel.startswith("@"):
+        bare = re.sub(r"/\*.*?\*/", "", sel, flags=re.S).strip()
+        if bare.startswith("@"):  # an at-rule, even when a comment precedes it
+            sel = bare
             d, k = 1, j + 1
             while d:
                 d += {"{": 1, "}": -1}.get(css[k], 0)
